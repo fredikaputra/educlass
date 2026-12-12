@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  LECTURER
+  STUDENT
+}
+
+model User {
+  id        String   @id @db.VarChar(36)
+  email     String   @unique @db.VarChar(255)
+  fullName  String   @db.VarChar(255)
+  role      UserRole
+  createdAt DateTime @default(now())
+
+  courses     Course[]
+  enrollments Enrollment[]
+  submissions Submission[]
+}
+
+model Course {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  title       String   @db.VarChar(255)
+  code        String   @db.VarChar(50)
+  joinCode    String?  @unique @db.VarChar(6)
+  description String?  @db.Text
+  lecturerId  String   @db.VarChar(36)
+  createdAt   DateTime @default(now())
+
+  lecturer    User         @relation(fields: [lecturerId], references: [id])
+  enrollments Enrollment[]
+  assignments Assignment[]
+}
+
+model Enrollment {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  courseId   String   @db.VarChar(36)
+  studentId  String   @db.VarChar(36)
+  enrolledAt DateTime @default(now())
+
+  course  Course @relation(fields: [courseId], references: [id])
+  student User   @relation(fields: [studentId], references: [id])
+
+  @@unique([courseId, studentId])
+}
+
+model Assignment {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  courseId     String   @db.VarChar(36)
+  title        String   @db.VarChar(255)
+  instructions String   @db.Text
+  maxScore     Int      @default(100)
+  rubricJson   Json
+  dueDate      DateTime
+  createdAt    DateTime @default(now())
+
+  course      Course       @relation(fields: [courseId], references: [id])
+  submissions Submission[]
+}
+
+model Submission {
+  id               String    @id @default(uuid()) @db.VarChar(36)
+  assignmentId     String    @db.VarChar(36)
+  studentId        String    @db.VarChar(36)
+  fileUrl          String    @db.VarChar(500)
+  fileName         String    @db.VarChar(255)
+  notes            String?   @db.Text
+  score            Int?
+  rubricScoresJson Json?
+  feedback         String?   @db.Text
+  submittedAt      DateTime  @default(now())
+  gradedAt         DateTime?
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id])
+  student    User       @relation(fields: [studentId], references: [id])
+
+  @@unique([assignmentId, studentId])
+}
