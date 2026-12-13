@@ -33,8 +33,8 @@ describe("login page", () => {
   it("renders labeled email and password fields", () => {
     render(<LoginPage />);
 
-    expect(screen.getByLabelText(/alamat email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^kata sandi$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/alamat email/i)).toHaveAttribute("autocomplete", "off");
+    expect(screen.getByLabelText(/^kata sandi$/i)).toHaveAttribute("autocomplete", "off");
     expect(screen.getByRole("button", { name: "Masuk" })).toBeEnabled();
   });
 

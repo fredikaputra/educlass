@@ -111,7 +111,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+          <form autoComplete="off" className="space-y-5" noValidate onSubmit={handleSubmit}>
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-800" htmlFor="email">
                 Alamat email
@@ -123,7 +123,7 @@ export default function LoginPage() {
                   size={18}
                 />
                 <input
-                  autoComplete="email"
+                  autoComplete="off"
                   className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                   id="email"
                   name="email"
@@ -147,7 +147,7 @@ export default function LoginPage() {
                   size={18}
                 />
                 <input
-                  autoComplete="current-password"
+                  autoComplete="off"
                   className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                   id="password"
                   name="password"
