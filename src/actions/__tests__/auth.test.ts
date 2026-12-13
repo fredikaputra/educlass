@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { getUser, upsert } = vi.hoisted(() => ({
+const { getUser, upsert, signOutMock, redirect } = vi.hoisted(() => ({
   getUser: vi.fn(),
   upsert: vi.fn(),
+  signOutMock: vi.fn(),
+  redirect: vi.fn(),
 }));
 
 vi.mock("@/src/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: {
       getUser,
+      signOut: signOutMock,
     },
   })),
 }));
+
+vi.mock("next/navigation", () => ({ redirect }));
 
 vi.mock("@/src/lib/prisma", () => ({
   prisma: {
@@ -21,7 +26,7 @@ vi.mock("@/src/lib/prisma", () => ({
   },
 }));
 
-import { syncUserProfile } from "@/src/actions/auth";
+import { signOut as signOutUser, syncUserProfile } from "@/src/actions/auth";
 
 describe("syncUserProfile", () => {
   beforeEach(() => {
@@ -136,5 +141,14 @@ describe("syncUserProfile", () => {
 
     await expect(syncUserProfile()).rejects.toThrow("Invalid Supabase user profile");
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("signs out and redirects to login", async () => {
+    signOutMock.mockResolvedValue({ error: null });
+
+    await signOutUser();
+
+    expect(signOutMock).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith("/login");
   });
 });
