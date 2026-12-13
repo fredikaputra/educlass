@@ -154,11 +154,7 @@ async function main() {
 
   try {
     const supabase = createSupabaseAdminClient();
-    const password = getRequiredEnv("DEV_SEED_USER_PASSWORD");
-
-    if (password.length < 8) {
-      throw new Error("DEV_SEED_USER_PASSWORD must contain at least 8 characters");
-    }
+    const password = "password";
 
     const usersByEmail = new Map<
       string,
