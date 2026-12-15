@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { createClient, getUser, findUnique, upsertUserProfile, redirect } = vi.hoisted(() => ({
+const { createClient, getUser, findUnique, upsertUserProfile, io, redirect } = vi.hoisted(() => ({
   createClient: vi.fn(),
   getUser: vi.fn(),
   findUnique: vi.fn(),
   upsertUserProfile: vi.fn(),
+  io: vi.fn(),
   redirect: vi.fn(),
 }));
 
@@ -15,6 +16,7 @@ vi.mock("@/src/lib/prisma", () => ({
   },
 }));
 vi.mock("@/src/lib/user-profile", () => ({ upsertUserProfile }));
+vi.mock("next/cache", () => ({ io }));
 vi.mock("next/navigation", () => ({ redirect }));
 
 import { getCurrentUserProfile } from "@/src/lib/current-user";
@@ -25,6 +27,7 @@ describe("getCurrentUserProfile", () => {
   });
 
   beforeEach(() => {
+    io.mockResolvedValue(undefined);
     createClient.mockResolvedValue({ auth: { getUser } });
   });
 
