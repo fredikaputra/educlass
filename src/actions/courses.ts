@@ -26,7 +26,7 @@ const createCourseSchema = z.object({
     .string()
     .trim()
     .min(2, "Kode mata kuliah minimal 2 karakter.")
-    .max(50, "Kode mata kuliah maksimal 50 karakter.")
+    .max(8, "Kode mata kuliah maksimal 8 karakter.")
     .transform((value) => value.toUpperCase()),
   description: z
     .string()
