@@ -3,7 +3,7 @@
 import { BookOpenCheck, LockKeyhole, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { syncUserProfile } from "@/src/actions/auth";
@@ -19,16 +19,25 @@ const loginSchema = z.object({
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
+function resetOnHide(form: HTMLFormElement | null) {
+  return () => form?.reset();
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  useLayoutEffect(() => {
+    return () => setErrorMessage(null);
+  }, []);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
 
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const formData = new FormData(form);
     const emailValue = formData.get("email");
     const passwordValue = formData.get("password");
     const parsed = loginSchema.safeParse({
@@ -64,6 +73,7 @@ export default function LoginPage() {
         return;
       }
 
+      form.reset();
       router.replace("/");
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error, "sign-in"));
@@ -111,7 +121,13 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form autoComplete="off" className="space-y-5" noValidate onSubmit={handleSubmit}>
+          <form
+            autoComplete="off"
+            className="space-y-5"
+            noValidate
+            onSubmit={handleSubmit}
+            ref={resetOnHide}
+          >
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-800" htmlFor="email">
                 Alamat email

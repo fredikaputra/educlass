@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { createClient, signInWithPassword, syncUserProfile, replace } = vi.hoisted(() => ({
@@ -127,6 +128,44 @@ describe("login page", () => {
       expect(syncUserProfile).toHaveBeenCalledOnce();
       expect(replace).toHaveBeenCalledWith("/");
     });
+
+    expect(screen.getByLabelText(/alamat email/i)).toHaveValue("");
+    expect(screen.getByLabelText(/^kata sandi$/i)).toHaveValue("");
+  });
+
+  it("resets inputs and stale error state when Activity hides and shows the page", async () => {
+    const { rerender } = render(
+      <Activity mode="visible">
+        <LoginPage />
+      </Activity>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/alamat email/i), {
+      target: { value: "lecturer@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Kata sandi wajib diisi.");
+
+    fireEvent.change(screen.getByLabelText(/^kata sandi$/i), {
+      target: { value: "secret123" },
+    });
+
+    rerender(
+      <Activity mode="hidden">
+        <LoginPage />
+      </Activity>,
+    );
+
+    rerender(
+      <Activity mode="visible">
+        <LoginPage />
+      </Activity>,
+    );
+
+    expect(screen.getByLabelText(/alamat email/i)).toHaveValue("");
+    expect(screen.getByLabelText(/^kata sandi$/i)).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("displays a generic message for profile synchronization errors", async () => {
