@@ -2,6 +2,8 @@
 
 ![Live Demo - Sedang Disiapkan](https://img.shields.io/badge/Live%20Demo-Sedang%20Disiapkan-eab308?style=for-the-badge)
 
+> **Catatan Live Demo:** Live demo sementara belum dapat diakses karena ada kendala pada Cloudflare Quick Tunnel [cloudflare/cloudflared#1835](https://github.com/cloudflare/cloudflared/issues/1835).
+
 *Aplikasi web untuk mengelola kelas, tugas kuliah, dan penilaian secara online.*
 
 ## Fitur Utama
