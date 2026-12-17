@@ -60,4 +60,36 @@ describe("dashboard overview", () => {
 
     expect(screen.getByText("Mahasiswa")).toBeInTheDocument();
   });
+
+  it("renders empty-state guidance when courseCount is 0", () => {
+    const { rerender } = render(
+      <DashboardOverview
+        metrics={{ courseCount: 0, pendingCount: 0, gradedCount: 0 }}
+        userRole="LECTURER"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Belum ada mata kuliah aktif" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buat Mata Kuliah" })).toHaveAttribute(
+      "href",
+      "/courses",
+    );
+
+    rerender(
+      <DashboardOverview
+        metrics={{ courseCount: 0, pendingCount: 0, gradedCount: 0 }}
+        userRole="STUDENT"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Belum bergabung ke mata kuliah" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Gabung Mata Kuliah" })).toHaveAttribute(
+      "href",
+      "/courses",
+    );
+  });
 });

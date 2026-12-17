@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Lock, RefreshCw, Users, FileText } from "lucide-react";
+import { ArrowRight, Check, Copy, FileText, Lock, RefreshCw, Users } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -140,7 +140,11 @@ export function CourseCard({ course, isLecturer }: CourseCardProps) {
                 onClick={handleRegenerateCode}
                 type="button"
               >
-                <RefreshCw aria-hidden="true" className={isPending ? "animate-spin" : ""} size={12} />
+                <RefreshCw
+                  aria-hidden="true"
+                  className={isPending ? "animate-spin" : ""}
+                  size={12}
+                />
                 {course.joinCode ? "Ganti kode" : "Aktifkan"}
               </button>
             </div>
@@ -152,7 +156,17 @@ export function CourseCard({ course, isLecturer }: CourseCardProps) {
             </p>
           ) : null}
         </div>
-      ) : null}
+      ) : (
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <Link
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 transition hover:text-blue-800 hover:underline"
+            href={`/courses/${course.id}`}
+          >
+            Buka Mata Kuliah
+            <ArrowRight aria-hidden="true" size={14} />
+          </Link>
+        </div>
+      )}
     </article>
   );
 }
