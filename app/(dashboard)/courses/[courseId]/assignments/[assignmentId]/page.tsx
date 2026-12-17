@@ -8,6 +8,7 @@ import { getGoogleCalendarUrl } from "@/src/lib/calendar";
 import { getCurrentUserProfile } from "@/src/lib/current-user";
 import { prisma } from "@/src/lib/prisma";
 import { getSubmissionStatus } from "@/src/lib/submission-status";
+import { GradingDrawer } from "./_components/grading-drawer";
 import { PdfUploadForm } from "./_components/pdf-upload-form";
 import { SubmissionStatusBadge } from "./_components/submission-status-badge";
 import { ViewSubmissionPdfButton } from "./_components/view-submission-pdf-button";
@@ -178,6 +179,7 @@ async function AssignmentDetailContent({ params }: AssignmentDetailPageProps) {
           courseId={assignment.course.id}
           dueDate={assignment.dueDate}
           maxScore={assignment.maxScore}
+          rubricCriteria={rubricCriteria}
         />
       ) : (
         <StudentSubmissionSection
@@ -325,11 +327,13 @@ async function LecturerSubmissionRoster({
   courseId,
   dueDate,
   maxScore,
+  rubricCriteria,
 }: {
   assignmentId: string;
   courseId: string;
   dueDate: Date;
   maxScore: number;
+  rubricCriteria: string[];
 }) {
   const [enrollments, submissions] = await Promise.all([
     prisma.enrollment.findMany({
@@ -355,6 +359,8 @@ async function LecturerSubmissionRoster({
         fileName: true,
         notes: true,
         score: true,
+        rubricScoresJson: true,
+        feedback: true,
         submittedAt: true,
         gradedAt: true,
       },
@@ -402,6 +408,11 @@ async function LecturerSubmissionRoster({
         <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           {enrollments.map(({ student }) => {
             const submission = submissionsByStudentId.get(student.id);
+            const initialRubricScores = Array.isArray(submission?.rubricScoresJson)
+              ? submission.rubricScoresJson.filter(
+                  (item): item is number => typeof item === "number",
+                )
+              : null;
             const status = submission
               ? getSubmissionStatus({
                   submittedAt: submission.submittedAt,
@@ -444,10 +455,24 @@ async function LecturerSubmissionRoster({
                 </div>
 
                 {submission ? (
-                  <ViewSubmissionPdfButton
-                    fileName={submission.fileName}
-                    submissionId={submission.id}
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ViewSubmissionPdfButton
+                      fileName={submission.fileName}
+                      submissionId={submission.id}
+                    />
+                    <GradingDrawer
+                      fileName={submission.fileName}
+                      initialFeedback={submission.feedback}
+                      initialRubricScores={initialRubricScores}
+                      isGraded={Boolean(submission.gradedAt)}
+                      maxScore={maxScore}
+                      rubricCriteria={rubricCriteria}
+                      studentEmail={student.email}
+                      studentName={student.fullName}
+                      studentNotes={submission.notes}
+                      submissionId={submission.id}
+                    />
+                  </div>
                 ) : null}
               </div>
             );
