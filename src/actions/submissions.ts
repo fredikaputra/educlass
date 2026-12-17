@@ -7,6 +7,11 @@ import { z } from "zod";
 
 import { UserRole } from "@/src/generated/prisma/client";
 import { getCurrentUserProfile } from "@/src/lib/current-user";
+import {
+  calculateEqualWeightScore,
+  MAX_CRITERION_SCORE,
+  MIN_CRITERION_SCORE,
+} from "@/src/lib/grading";
 import { prisma } from "@/src/lib/prisma";
 import { createAdminClient } from "@/src/lib/supabase/admin";
 import type { ActionResult } from "./courses";
@@ -23,6 +28,31 @@ const submitMetadataSchema = z.object({
     .trim()
     .max(2000, "Catatan maksimal 2000 karakter.")
     .optional()
+    .transform((value) => (value && value.length > 0 ? value : null)),
+});
+
+export type GradeSubmissionInput = {
+  submissionId: string;
+  criterionScores: number[];
+  feedback?: string | null;
+};
+
+const gradeSubmissionSchema = z.object({
+  submissionId: z.string().trim().min(1, "Pengumpulan tidak valid."),
+  criterionScores: z
+    .array(
+      z
+        .number("Setiap nilai kriteria harus berupa angka 0–100.")
+        .finite("Setiap nilai kriteria harus berupa angka 0–100.")
+        .min(MIN_CRITERION_SCORE, "Setiap nilai kriteria harus antara 0 dan 100.")
+        .max(MAX_CRITERION_SCORE, "Setiap nilai kriteria harus antara 0 dan 100."),
+    )
+    .min(1, "Minimal 1 nilai kriteria wajib diisi."),
+  feedback: z
+    .string()
+    .trim()
+    .max(5000, "Umpan balik maksimal 5000 karakter.")
+    .nullish()
     .transform((value) => (value && value.length > 0 ? value : null)),
 });
 
@@ -263,6 +293,102 @@ export async function getSubmissionFileUrl(
     data: {
       signedUrl: data.signedUrl,
       fileName: submission.fileName,
+    },
+  };
+}
+
+export async function gradeSubmission(
+  input: GradeSubmissionInput,
+): Promise<ActionResult<{ id: string; score: number; gradedAt: string }>> {
+  const profile = await getCurrentUserProfile();
+
+  if (profile.role !== UserRole.LECTURER) {
+    return { ok: false, error: "Hanya dosen yang dapat menilai pengumpulan." };
+  }
+
+  const parsed = gradeSubmissionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Data penilaian tidak valid.",
+    };
+  }
+
+  const submission = await prisma.submission.findUnique({
+    where: { id: parsed.data.submissionId },
+    select: {
+      id: true,
+      assignment: {
+        select: {
+          id: true,
+          courseId: true,
+          maxScore: true,
+          rubricJson: true,
+          course: {
+            select: {
+              lecturerId: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!submission) {
+    return { ok: false, error: "Pengumpulan tidak ditemukan." };
+  }
+
+  if (submission.assignment.course.lecturerId !== profile.id) {
+    return {
+      ok: false,
+      error: "Anda tidak memiliki akses untuk menilai pengumpulan ini.",
+    };
+  }
+
+  const rubricCriteria = Array.isArray(submission.assignment.rubricJson)
+    ? submission.assignment.rubricJson.filter((item): item is string => typeof item === "string")
+    : [];
+
+  if (rubricCriteria.length === 0 || parsed.data.criterionScores.length !== rubricCriteria.length) {
+    return {
+      ok: false,
+      error: "Jumlah nilai kriteria harus sesuai dengan jumlah rubrik tugas.",
+    };
+  }
+
+  const score = calculateEqualWeightScore(
+    parsed.data.criterionScores,
+    submission.assignment.maxScore,
+  );
+  const gradedAt = new Date();
+
+  const updated = await prisma.submission.update({
+    where: { id: submission.id },
+    data: {
+      rubricScoresJson: parsed.data.criterionScores,
+      score,
+      feedback: parsed.data.feedback,
+      gradedAt,
+    },
+    select: {
+      id: true,
+      score: true,
+      gradedAt: true,
+    },
+  });
+
+  revalidatePath(
+    `/courses/${submission.assignment.courseId}/assignments/${submission.assignment.id}`,
+  );
+  revalidatePath(`/courses/${submission.assignment.courseId}`);
+  revalidatePath("/");
+
+  return {
+    ok: true,
+    data: {
+      id: updated.id,
+      score: updated.score ?? score,
+      gradedAt: (updated.gradedAt ?? gradedAt).toISOString(),
     },
   };
 }
